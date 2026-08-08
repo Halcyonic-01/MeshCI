@@ -12,8 +12,8 @@ test:
 proto: tools
 	PATH="$(PATH):$(GOBIN)" protoc \
 		--proto_path=api/proto \
-		--go_out=. --go_opt=module=github.com/kushagrasingh/meshci \
-		--go-grpc_out=. --go-grpc_opt=module=github.com/kushagrasingh/meshci \
+		--go_out=. --go_opt=module=github.com/Halcyonic-01/MeshCI \
+		--go-grpc_out=. --go-grpc_opt=module=github.com/Halcyonic-01/MeshCI \
 		api/proto/runner.proto
 
 tools:

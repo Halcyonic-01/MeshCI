@@ -3,8 +3,8 @@ package cluster
 import (
 	"encoding/json"
 
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
 	"github.com/hashicorp/memberlist"
-	"github.com/kushagrasingh/meshci/internal/ledger"
 )
 
 // wire is the envelope for every user message we push through gossip. Only

@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/kushagrasingh/meshci/internal/cluster"
-	"github.com/kushagrasingh/meshci/internal/ledger"
-	"github.com/kushagrasingh/meshci/internal/transport"
+	"github.com/Halcyonic-01/MeshCI/internal/cluster"
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
+	"github.com/Halcyonic-01/MeshCI/internal/transport"
 )
 
 // Worker is the work-stealing loop. Every node runs one; there is no

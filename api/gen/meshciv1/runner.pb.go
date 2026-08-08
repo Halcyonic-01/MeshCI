@@ -718,7 +718,7 @@ const file_runner_proto_rawDesc = "" +
 	"\rSTREAM_STDOUT\x10\x01\x12\x11\n" +
 	"\rSTREAM_STDERR\x10\x022?\n" +
 	"\x06Runner\x125\n" +
-	"\x03Run\x12\x14.meshci.v1.WorkerMsg\x1a\x14.meshci.v1.OriginMsg(\x010\x01B;Z9github.com/kushagrasingh/meshci/api/gen/meshciv1;meshciv1b\x06proto3"
+	"\x03Run\x12\x14.meshci.v1.WorkerMsg\x1a\x14.meshci.v1.OriginMsg(\x010\x01B:Z8github.com/Halcyonic-01/MeshCI/api/gen/meshciv1;meshciv1b\x06proto3"
 
 var (
 	file_runner_proto_rawDescOnce sync.Once

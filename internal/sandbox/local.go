@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kushagrasingh/meshci/internal/ledger"
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
 )
 
 // Local runs the command as a plain child process on the host.

@@ -11,6 +11,14 @@ No central scheduler, no cloud control plane.
 - [x] **Milestone 3** — gRPC bidirectional streaming (task payloads + log streams)
 - [x] **Milestone 4** — OS-agnostic Docker sandboxing
 
+## Install
+
+```bash
+go install github.com/Halcyonic-01/MeshCI/cmd/meshci@latest
+```
+
+Or build from a clone with `make build`.
+
 ## Layout
 
 ```

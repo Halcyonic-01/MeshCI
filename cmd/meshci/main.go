@@ -14,14 +14,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kushagrasingh/meshci/internal/cluster"
-	"github.com/kushagrasingh/meshci/internal/discovery"
-	"github.com/kushagrasingh/meshci/internal/ledger"
-	"github.com/kushagrasingh/meshci/internal/node"
-	"github.com/kushagrasingh/meshci/internal/sandbox"
-	"github.com/kushagrasingh/meshci/internal/scheduler"
-	"github.com/kushagrasingh/meshci/internal/swarmkey"
-	"github.com/kushagrasingh/meshci/internal/transport"
+	"github.com/Halcyonic-01/MeshCI/internal/cluster"
+	"github.com/Halcyonic-01/MeshCI/internal/discovery"
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
+	"github.com/Halcyonic-01/MeshCI/internal/node"
+	"github.com/Halcyonic-01/MeshCI/internal/sandbox"
+	"github.com/Halcyonic-01/MeshCI/internal/scheduler"
+	"github.com/Halcyonic-01/MeshCI/internal/swarmkey"
+	"github.com/Halcyonic-01/MeshCI/internal/transport"
 )
 
 // defaultKeyPath is where a node looks for the shared swarm passphrase when

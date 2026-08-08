@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package meshci.v1;
 
-option go_package = "github.com/kushagrasingh/meshci/api/gen/meshciv1;meshciv1";
+option go_package = "github.com/Halcyonic-01/MeshCI/api/gen/meshciv1;meshciv1";
 
 // Runner is served by every node. In a work-stealing swarm the *worker* dials
 // the *origin* — the node that submitted the task and therefore holds the

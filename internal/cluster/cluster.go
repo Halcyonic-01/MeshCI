@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
 	"github.com/hashicorp/memberlist"
-	"github.com/kushagrasingh/meshci/internal/ledger"
 )
 
 // Config describes this node's participation in the gossip cluster.

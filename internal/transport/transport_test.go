@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kushagrasingh/meshci/internal/ledger"
-	"github.com/kushagrasingh/meshci/internal/sandbox"
-	"github.com/kushagrasingh/meshci/internal/swarmkey"
-	"github.com/kushagrasingh/meshci/internal/transport"
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
+	"github.com/Halcyonic-01/MeshCI/internal/sandbox"
+	"github.com/Halcyonic-01/MeshCI/internal/swarmkey"
+	"github.com/Halcyonic-01/MeshCI/internal/transport"
 )
 
 const testPass = "meshci-transport-test-passphrase"

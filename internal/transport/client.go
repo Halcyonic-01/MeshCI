@@ -14,9 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	pb "github.com/kushagrasingh/meshci/api/gen/meshciv1"
-	"github.com/kushagrasingh/meshci/internal/bundle"
-	"github.com/kushagrasingh/meshci/internal/ledger"
+	pb "github.com/Halcyonic-01/MeshCI/api/gen/meshciv1"
+	"github.com/Halcyonic-01/MeshCI/internal/bundle"
+	"github.com/Halcyonic-01/MeshCI/internal/ledger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/keepalive"
