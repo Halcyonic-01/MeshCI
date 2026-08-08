@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package meshci.v1;
+
+option go_package = "github.com/kushagrasingh/meshci/api/gen/meshciv1;meshciv1";
+
+// Runner is served by every node. In a work-stealing swarm the *worker* dials
+// the *origin* — the node that submitted the task and therefore holds the
+// source tree. Nothing is pushed at an idle node; it goes and takes work.
+service Runner {
+  // Run carries one task attempt end to end.
+  //
+  // Both directions stream concurrently for the whole call, which is why this
+  // is bidirectional rather than two simpler RPCs:
+  //
+  //   worker -> origin : Claim, then LogLine*, then Result
+  //   origin -> worker : Header, Chunk*, then Cancel if ownership is revoked
+  //
+  // The origin is still pushing workspace chunks while the worker is already
+  // streaming logs back, and the origin must be able to interrupt a running
+  // task at any point without tearing down the connection.
+  rpc Run(stream WorkerMsg) returns (stream OriginMsg);
+}
+
+message WorkerMsg {
+  oneof body {
+    Claim claim = 1;
+    LogLine log = 2;
+    Result result = 3;
+  }
+}
+
+message OriginMsg {
+  oneof body {
+    Header header = 1;
+    Chunk chunk = 2;
+    Cancel cancel = 3;
+  }
+}
+
+// Claim opens the call. The origin validates it against its own ledger replica
+// before shipping a single byte of source.
+message Claim {
+  string task_id = 1;
+  string worker_id = 2;
+  // Ownership version the worker believes it holds. The origin rejects the
+  // call outright if its replica has moved to a newer epoch — that means this
+  // worker was declared dead and the task already went to someone else.
+  uint64 epoch = 3;
+  uint64 seq = 4;
+  // Platform the worker will actually execute under, e.g. "linux/arm64".
+  // Recorded for observability; the scheduler already made the placement call.
+  string platform = 5;
+}
+
+// Header precedes the workspace bytes.
+message Header {
+  string task_id = 1;
+  string cmd = 2;
+  string platform = 3;
+  // Total zip size and digest, so the worker can verify it received the whole
+  // archive rather than a truncated one.
+  uint64 size = 4;
+  string sha256 = 5;
+  map<string, string> env = 6;
+}
+
+// Chunk is a slice of the zipped workspace. Sized well under gRPC's 4MB
+// default message limit; the archive is streamed, never buffered whole in a
+// single message.
+message Chunk {
+  bytes data = 1;
+  bool eof = 2;
+}
+
+message Cancel {
+  string reason = 1;
+}
+
+enum Stream {
+  STREAM_UNSPECIFIED = 0;
+  STREAM_STDOUT = 1;
+  STREAM_STDERR = 2;
+}
+
+message LogLine {
+  Stream stream = 1;
+  bytes data = 2;
+  // Monotonic per-attempt counter. Lets the origin detect gaps and order the
+  // interleaving of stdout and stderr deterministically.
+  uint64 seq = 3;
+  int64 ts_unix_nano = 4;
+}
+
+message Result {
+  int32 exit_code = 1;
+  // Set when the attempt failed for an infrastructure reason (unpack failure,
+  // sandbox error) rather than the test suite itself returning non-zero.
+  string error = 2;
+  uint64 log_lines = 3;
+}
