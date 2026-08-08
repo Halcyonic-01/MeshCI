@@ -20,8 +20,19 @@ import (
 	"github.com/kushagrasingh/meshci/internal/node"
 	"github.com/kushagrasingh/meshci/internal/sandbox"
 	"github.com/kushagrasingh/meshci/internal/scheduler"
+	"github.com/kushagrasingh/meshci/internal/swarmkey"
 	"github.com/kushagrasingh/meshci/internal/transport"
 )
+
+// defaultKeyPath is where a node looks for the shared swarm passphrase when
+// MESHCI_SWARM_KEY is not set.
+func defaultKeyPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".meshci", "swarm.key")
+}
 
 func main() {
 	var (
@@ -42,15 +53,43 @@ func main() {
 		taskPids   = flag.Int64("task-pids", 512, "container process limit, 0 for unlimited")
 		unsafeExec = flag.Bool("unsafe-local-exec", false,
 			"run tasks as host processes instead of containers (no isolation; see README)")
+		keyFile = flag.String("swarm-key-file", defaultKeyPath(),
+			"file holding the shared swarm passphrase; MESHCI_SWARM_KEY overrides it")
+		genKey  = flag.Bool("gen-key", false, "print a fresh swarm passphrase and exit")
 		verbose = flag.Bool("v", false, "debug logging")
 	)
 	flag.Parse()
+
+	if *genKey {
+		key, err := swarmkey.Generate()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "could not generate a key:", err)
+			os.Exit(1)
+		}
+		fmt.Println(key)
+		return
+	}
 
 	level := slog.LevelInfo
 	if *verbose {
 		level = slog.LevelDebug
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+
+	// The swarm key is the membership credential. Without it a node cannot
+	// join gossip or open a stream, so there is nothing useful to do.
+	passphrase, err := swarmkey.Load(*keyFile)
+	if err != nil {
+		logger.Error("no swarm key", "err", err,
+			"fix", "generate one with './meshci -gen-key', share it with your other machines, "+
+				"then set MESHCI_SWARM_KEY or write it to "+*keyFile+" (chmod 600)")
+		os.Exit(1)
+	}
+	keys, err := swarmkey.Derive(passphrase)
+	if err != nil {
+		logger.Error("bad swarm key", "err", err)
+		os.Exit(1)
+	}
 
 	id := node.NewID()
 	advertise, err := discovery.PrimaryIPv4()
@@ -74,6 +113,7 @@ func main() {
 		Advertise: advertise,
 		GRPCPort:  *grpcPort,
 		Slots:     *slots,
+		GossipKey: keys.Gossip,
 		Ledger:    store,
 		Logger:    logger,
 	})
@@ -115,6 +155,17 @@ func main() {
 		os.Exit(1)
 	}
 
+	serverTLS, err := keys.ServerTLS(id)
+	if err != nil {
+		logger.Error("could not build server credentials", "err", err)
+		os.Exit(1)
+	}
+	clientTLS, err := keys.ClientTLS(id)
+	if err != nil {
+		logger.Error("could not build client credentials", "err", err)
+		os.Exit(1)
+	}
+
 	// Origin side: serve our workspaces to peers that steal our tasks, and
 	// print the logs they stream back.
 	workspaces := transport.NewWorkspaceMap()
@@ -124,6 +175,7 @@ func main() {
 		Workspaces: workspaces,
 		Sink:       &transport.ConsoleSink{Out: os.Stdout},
 		Logger:     logger,
+		TLS:        serverTLS,
 	}
 	go func() {
 		if err := server.Serve(ctx, *grpcPort); err != nil {
@@ -152,6 +204,7 @@ func main() {
 		Sandbox: runner,
 		Slots:   *slots,
 		Logger:  logger,
+		TLS:     clientTLS,
 	}
 	go worker.Run(ctx)
 

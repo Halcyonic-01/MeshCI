@@ -3,6 +3,7 @@ package transport
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"github.com/kushagrasingh/meshci/internal/ledger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/status"
 )
@@ -49,6 +51,11 @@ type Server struct {
 	Sink       LogSink
 	Logger     *slog.Logger
 
+	// TLS requires callers to present a certificate signed by the swarm CA.
+	// Required: this port hands out source code and accepts execution results,
+	// so an unauthenticated caller must never reach the handler.
+	TLS *tls.Config
+
 	grpc *grpc.Server
 	mu   sync.Mutex
 	// cancels lets the ledger revoke an in-flight attempt: when we learn a
@@ -70,9 +77,13 @@ func (s *Server) ServeListener(ctx context.Context, lis net.Listener) error {
 	if s.Logger == nil {
 		s.Logger = slog.Default()
 	}
+	if s.TLS == nil {
+		return errors.New("transport: refusing to serve without TLS; a swarm key is required")
+	}
 	s.cancels = make(map[string]context.CancelCauseFunc)
 
 	s.grpc = grpc.NewServer(
+		grpc.Creds(credentials.NewTLS(s.TLS)),
 		// Keep an idle stream alive across a long test run that prints
 		// nothing, but notice a wedged peer well before TCP would.
 		grpc.KeepaliveParams(keepaliveServer),

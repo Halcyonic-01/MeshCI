@@ -109,6 +109,19 @@ in containers by default and Docker must be running.
 make proto && make build
 ```
 
+Every node needs the shared swarm key. Generate one once:
+
+```bash
+./bin/meshci -gen-key
+```
+
+Put it in `~/.meshci/swarm.key` (`chmod 600`) on each machine, or export it —
+for a local demo one export covers every terminal in the shell:
+
+```bash
+export MESHCI_SWARM_KEY=<the generated key>
+```
+
 ```bash
 ./bin/meshci -name alpha -grpc-port 7801 -gossip-port 7946 -submit 4 -workspace ./demo-repo -cmd "sh run.sh"
 ```
@@ -124,6 +137,51 @@ your privileges — so it must be asked for by name.
 Alpha's workspace is zipped, streamed to whichever peers steal its tasks, and
 their output streams back live — `[alpha-task-01 out] case 1 ok` appears on
 alpha as the command prints it, not at exit.
+
+## Swarm membership
+
+The threat model is a laptop on the same WiFi that does not know the passphrase.
+Without authentication such a machine could join the ring and submit a task,
+which means arbitrary code execution on every node — the container sandbox
+limits what a task does to *its own* host, but does nothing to stop a stranger
+getting a container there in the first place.
+
+One passphrase, stretched with Argon2id, expands into everything:
+
+```
+passphrase ──Argon2id──▶ master key
+                            ├─HKDF("gossip")──▶ AES-256 key for memberlist
+                            └─HKDF("ca")─────▶ Ed25519 swarm CA
+```
+
+- **Gossip** is encrypted and authenticated end to end. A node without the key
+  cannot join the ring or read the ledger off the wire.
+- **gRPC is mutual TLS.** The CA is derived deterministically — Ed25519 signing
+  has no randomness, so every node independently computes a byte-identical CA
+  and signs its own short-lived leaf. Real mTLS with no PKI to distribute.
+  Certificates commit to a fixed name rather than an IP, because laptops move
+  between networks.
+
+Both directions are checked: a worker refuses an origin that cannot prove
+membership, so a stranger cannot impersonate one and harvest source.
+
+Discovery stays deliberately public — mDNS is a broadcast and cannot be
+authenticated. An outsider *will* see your nodes exist; it just cannot join
+them. Verified with three processes, one holding a different key:
+
+```
+alpha    :  alive=2   (alpha, beta)          both tasks succeeded
+intruder :  alive=1   (itself)               0 tasks visible
+```
+
+The passphrase is read from `MESHCI_SWARM_KEY` or a `chmod 600` key file, never
+from a flag — command lines are visible to every user on the machine.
+
+**Limits, stated plainly.** Membership is symmetric: anyone with the passphrase
+is a full member and can mint credentials, so this is not a defence against a
+malicious insider, and revoking one node means rotating the key everywhere. The
+Argon2id salt is fixed, since two nodes have nothing to coordinate on but the
+passphrase itself — so use a generated key, not a memorable one.
 
 ## The stream
 

@@ -22,6 +22,11 @@ type Config struct {
 	GRPCPort  int
 	Slots     int // concurrent tasks this node will accept
 
+	// GossipKey encrypts and authenticates every gossip packet. It is
+	// required: without it any machine on the network could join the ring and
+	// read the task ledger straight off the wire.
+	GossipKey []byte
+
 	Ledger *ledger.Store
 	Logger *slog.Logger
 }
@@ -65,6 +70,9 @@ func New(cfg Config) (*Cluster, error) {
 	if cfg.Slots <= 0 {
 		cfg.Slots = 1
 	}
+	if len(cfg.GossipKey) != 32 {
+		return nil, fmt.Errorf("cluster: gossip key must be 32 bytes, got %d", len(cfg.GossipKey))
+	}
 
 	c := &Cluster{
 		id:     cfg.ID,
@@ -92,6 +100,13 @@ func New(cfg Config) (*Cluster, error) {
 	}
 	mlCfg.Delegate = &delegate{c: c}
 	mlCfg.Events = &events{c: c}
+
+	// AES-GCM on every packet, both directions, with no plaintext fallback.
+	// A node that does not hold the swarm key cannot join the ring, cannot be
+	// joined by us, and cannot read the ledger off the wire.
+	mlCfg.SecretKey = cfg.GossipKey
+	mlCfg.GossipVerifyIncoming = true
+	mlCfg.GossipVerifyOutgoing = true
 	// memberlist writes to a plain io.Writer; we surface what matters through
 	// our own delegates instead.
 	mlCfg.LogOutput = io.Discard

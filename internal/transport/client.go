@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -17,7 +18,7 @@ import (
 	"github.com/kushagrasingh/meshci/internal/bundle"
 	"github.com/kushagrasingh/meshci/internal/ledger"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/keepalive"
 )
 
@@ -39,6 +40,11 @@ type Attempt struct {
 	Platform string
 	Sandbox  Sandbox
 	Logger   *slog.Logger
+
+	// TLS proves our swarm membership to the origin and verifies the origin's
+	// in return. Mutual on purpose: we will not hand build logs, or run code,
+	// for a machine that cannot prove it belongs to this swarm either.
+	TLS *tls.Config
 }
 
 var keepaliveClient = keepalive.ClientParameters{
@@ -52,8 +58,11 @@ var keepaliveClient = keepalive.ClientParameters{
 func (a *Attempt) Execute(ctx context.Context, addr string) (int, error) {
 	log := a.Logger.With("task", a.Task.ID, "origin", addr)
 
+	if a.TLS == nil {
+		return -1, errors.New("transport: refusing to dial without TLS; a swarm key is required")
+	}
 	conn, err := grpc.NewClient(addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(credentials.NewTLS(a.TLS)),
 		grpc.WithKeepaliveParams(keepaliveClient),
 	)
 	if err != nil {

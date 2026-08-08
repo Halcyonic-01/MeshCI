@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -24,6 +25,8 @@ type Worker struct {
 	Sandbox transport.Sandbox
 	Slots   int
 	Logger  *slog.Logger
+	// TLS is the swarm credential presented when dialling an origin.
+	TLS *tls.Config
 
 	// SettleDelay is how long to wait after claiming before committing to
 	// execution, giving a competing claim time to gossip in and win.
@@ -156,6 +159,7 @@ func (w *Worker) execute(ctx context.Context, t ledger.Task) {
 		Platform: w.platformFor(t),
 		Sandbox:  w.Sandbox,
 		Logger:   w.Logger,
+		TLS:      w.TLS,
 	}
 	exitCode, err := attempt.Execute(runCtx, addr)
 
